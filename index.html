@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2d3a4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Görev Havuzu</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#222}
+  header{background:#2d3a4b;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .sag{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  header .kim{font-size:12px;opacity:.8}
+  header button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px}
+  header button:hover{background:#ffffff33}
+  .uyari{background:#fff4ce;color:#7a5a00;padding:8px 16px;font-size:13px;display:none}
+  .uyari.hata{background:#fde2e1;color:#b42318}
+  .uyari button{margin-left:8px;font-size:12px;padding:3px 8px;border-radius:4px;border:1px solid #c9a227;background:#fff;cursor:pointer}
+  .ana{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px}
+  @media(max-width:900px){.ana{grid-template-columns:1fr;padding:10px;gap:10px}}
+  .havuz{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px #0002;display:flex;flex-direction:column}
+  .havuz h2{margin:0 0 8px;font-size:16px}
+  .havuz .ipucu{font-size:12px;color:#777;margin-bottom:10px}
+  .ekle{display:flex;gap:6px;margin-bottom:12px}
+  .ekle input{flex:1;padding:10px;border:1px solid #ccc;border-radius:6px;font-size:16px;min-width:0}
+  .ekle button{padding:10px 14px;border:0;border-radius:6px;background:#2d3a4b;color:#fff;cursor:pointer;font-size:14px}
+  .matris{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:600px){.matris{grid-template-columns:1fr}}
+  .kutu{border-radius:10px;padding:12px;min-height:200px;display:flex;flex-direction:column}
+  .kutu h3{margin:0;font-size:15px}
+  .kutu .ne{font-size:12px;margin:2px 0 10px;opacity:.8}
+  .k1{background:#fde2e1}.k1 h3{color:#b42318}
+  .k2{background:#dcefff}.k2 h3{color:#175cd3}
+  .k3{background:#fff1d6}.k3 h3{color:#b54708}
+  .k4{background:#e9e9ec}.k4 h3{color:#555}
+  .liste{flex:1;display:flex;flex-direction:column;gap:6px;min-height:40px;border-radius:6px;padding:2px}
+  .uzerinde{outline:2px dashed #2d3a4b;outline-offset:2px}
+  .gorev{background:#fff;border-radius:6px;padding:8px 10px;box-shadow:0 1px 2px #0002;cursor:grab;font-size:14px;display:flex;flex-direction:column;gap:6px}
+  .gorev .ust{display:flex;align-items:flex-start;gap:8px}
+  .gorev .metin{flex:1;word-break:break-word}
+  .gorev .tarih{font-size:11px;color:#999;white-space:nowrap}
+  .gorev.bitti .metin{text-decoration:line-through;color:#999}
+  .gorev input[type=checkbox]{margin-top:3px;cursor:pointer;width:16px;height:16px}
+  .btnlar{display:flex;gap:4px;flex-wrap:wrap}
+  .btnlar button{border:1px solid #ccc;background:#fafafa;border-radius:4px;font-size:12px;padding:4px 7px;cursor:pointer}
+  .btnlar button:hover{background:#eee}
+  .btnlar .b1{border-color:#f04438;color:#b42318}
+  .btnlar .b2{border-color:#2e90fa;color:#175cd3}
+  .btnlar .b3{border-color:#f79009;color:#b54708}
+  .btnlar .b4{border-color:#888;color:#555}
+  .btnlar .tk{border-color:#0b8043;color:#0b8043}
+  .btnlar .sil{margin-left:auto;color:#b42318;border-color:#eee}
+  .takvim-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;background:#f1f8f3;border:1px solid #b7dfc3;border-radius:6px;padding:6px}
+  .takvim-form input,.takvim-form select{font-size:13px;padding:3px;border:1px solid #ccc;border-radius:4px}
+  .takvim-form .ac{background:#0b8043;color:#fff;border:0;border-radius:4px;padding:5px 10px;cursor:pointer}
+  .takvim-etiket{font-size:11px;color:#0b8043}
+  .bos{font-size:12px;color:#999;font-style:italic;padding:6px}
+  .sayac{font-size:12px;background:#0001;border-radius:10px;padding:1px 8px;margin-left:6px;font-weight:normal}
+  .temizle{margin-top:8px;align-self:flex-end;font-size:11px;background:none;border:0;color:#666;cursor:pointer;text-decoration:underline}
+  #giris{position:fixed;inset:0;background:#2d3a4b;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:20px;z-index:10}
+  #giris h2{margin:0;font-size:22px}
+  #giris p{margin:0;opacity:.8;font-size:14px;max-width:320px}
+  #giris button{background:#fff;color:#2d3a4b;border:0;border-radius:8px;padding:12px 22px;font-size:16px;cursor:pointer;font-weight:600}
+  #yukleniyor{position:fixed;inset:0;background:#f4f5f7;display:flex;align-items:center;justify-content:center;color:#777;z-index:11}
+</style>
+</head>
+<body>
+<div id="yukleniyor">Yükleniyor…</div>
+
+<div id="giris">
+  <h2>📥 Görev Havuzu</h2>
+  <p>Görevleriniz hesabınıza bağlı saklanır, sadece siz görürsünüz.</p>
+  <button onclick="girisYap()">Google ile giriş yap</button>
+  <p id="giris-hata" style="color:#ffb4ab"></p>
+</div>
+
+<header>
+  <h1>📥 Görev Havuzu</h1>
+  <div class="sag">
+    <span class="kim" id="kim"></span>
+    <button onclick="yedekAl()" title="Görevleri dosyaya kaydet">💾 Yedek al</button>
+    <button onclick="document.getElementById('dosya').click()" title="Yedek dosyasındaki görevleri ekle">📂 Yedek yükle</button>
+    <button id="cikis" onclick="katman.cikis()" style="display:none">Çıkış</button>
+    <input type="file" id="dosya" accept=".json" style="display:none" onchange="yedekYukle(this)">
+  </div>
+</header>
+<div class="uyari" id="uyari"></div>
+
+<div class="ana">
+  <section class="havuz">
+    <h2>Havuz <span class="sayac" id="say-0">0</span></h2>
+    <div class="ipucu">Aklına geleni yaz, Enter'a bas. Vakit bulunca 1–4 düğmesiyle ya da sürükleyerek doğru kutuya taşı.</div>
+    <div class="ekle">
+      <input id="yeni" placeholder="Yeni görev..." autocomplete="off">
+      <button onclick="ekle()">Ekle</button>
+    </div>
+    <div class="liste" id="liste-0" data-k="0"></div>
+  </section>
+
+  <section class="matris">
+    <div class="kutu k1">
+      <h3>1. Acil ve Önemli <span class="sayac" id="say-1">0</span></h3>
+      <div class="ne">Hemen Yap – günün ilk saatlerinde</div>
+      <div class="liste" id="liste-1" data-k="1"></div>
+      <button class="temizle" onclick="bitenleriSil(1)">Bitenleri temizle</button>
+    </div>
+    <div class="kutu k2">
+      <h3>2. Acil Değil ama Önemli <span class="sayac" id="say-2">0</span></h3>
+      <div class="ne">Planla – takvimde zaman ayır</div>
+      <div class="liste" id="liste-2" data-k="2"></div>
+      <button class="temizle" onclick="bitenleriSil(2)">Bitenleri temizle</button>
+    </div>
+    <div class="kutu k3">
+      <h3>3. Acil ama Önemli Değil <span class="sayac" id="say-3">0</span></h3>
+      <div class="ne">Devret – başkasına yönlendir / düşük enerjili saate bırak</div>
+      <div class="liste" id="liste-3" data-k="3"></div>
+      <button class="temizle" onclick="bitenleriSil(3)">Bitenleri temizle</button>
+    </div>
+    <div class="kutu k4">
+      <h3>4. Ne Acil Ne Önemli <span class="sayac" id="say-4">0</span></h3>
+      <div class="ne">Ele – listeden çıkar</div>
+      <div class="liste" id="liste-4" data-k="4"></div>
+      <button class="temizle" onclick="bitenleriSil(4, true)">Hepsini sil</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   AYARLAR — Firebase Console > Proje ayarları > Web uygulaması
+   bölümündeki "firebaseConfig" değerlerini aşağıya yapıştırın.
+   Boş bırakılırsa sayfa "Deneme modu"nda açılır (görevler sadece
+   bu tarayıcıda kalır).
+   ============================================================ */
+const FIREBASE_AYAR = {
+  apiKey: "AIzaSyB2NKqt_OdO6JO5m95fO7cjxmDaFkTMmi8",
+  authDomain: "gorev-havuzu.firebaseapp.com",
+  projectId: "gorev-havuzu",
+  storageBucket: "gorev-havuzu.firebasestorage.app",
+  messagingSenderId: "381269729152",
+  appId: "1:381269729152:web:c6a37a3506d1e148ffeb65"
+};
+/* ============================================================ */
+
+const DENEME = !FIREBASE_AYAR.apiKey;
+const YEREL_ANAHTAR = 'eisenhower_gorevler_v1';
+const TASINDI_ANAHTAR = 'eisenhower_buluta_tasindi';
+const ETIKET = {0:'Havuz',1:'1 Hemen',2:'2 Planla',3:'3 Devret',4:'4 Ele'};
+let gorevler = [];
+let katman = null;
+
+function yeniId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function temizGorev(g){
+  return { metin: String(g.metin || '').slice(0,500), k: [0,1,2,3,4].includes(g.k) ? g.k : 0,
+           bitti: !!g.bitti, tarih: String(g.tarih || new Date().toLocaleDateString('tr-TR')),
+           takvim: g.takvim ? String(g.takvim) : null };
+}
+function yerelListe(){ try{ const v = JSON.parse(localStorage.getItem(YEREL_ANAHTAR) || '[]'); return Array.isArray(v) ? v : []; }catch(_){ return []; } }
+
+/* ---------- Deneme modu: tarayıcıda saklar ---------- */
+function yerelKatman(){
+  let liste = yerelListe(), cb = () => {};
+  const yaz = () => { localStorage.setItem(YEREL_ANAHTAR, JSON.stringify(liste)); cb(liste.slice()); };
+  return Promise.resolve({
+    oturum(f){ f({ email: null }); },
+    giris(){ return Promise.resolve(); },
+    cikis(){},
+    basla(f){ cb = f; f(liste.slice()); },
+    ekle(g){ liste.push(Object.assign({ id: yeniId() }, temizGorev(g))); yaz(); return Promise.resolve(); },
+    topluEkle(l){ l.forEach(g => liste.push(Object.assign({ id: yeniId() }, temizGorev(g)))); yaz(); return Promise.resolve(); },
+    guncelle(id, a){ const g = liste.find(x => x.id === id); if(g) Object.assign(g, a); yaz(); return Promise.resolve(); },
+    sil(ids){ liste = liste.filter(x => !ids.includes(x.id)); yaz(); return Promise.resolve(); }
+  });
+}
+
+/* ---------- Bulut: Firebase ---------- */
+function firebaseKatmani(){
+  const B = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  return Promise.all([import(B+'firebase-app.js'), import(B+'firebase-firestore.js'), import(B+'firebase-auth.js')]).then(([A, F, U]) => {
+    const app = A.initializeApp(FIREBASE_AYAR);
+    let db;
+    try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+    catch(_) { db = F.getFirestore(app); }
+    const auth = U.getAuth(app);
+    let uid = null, durdur = null;
+    const kol = () => F.collection(db, 'kullanicilar', uid, 'gorevler');
+    return {
+      oturum(f){
+        U.onAuthStateChanged(auth, u => {
+          if(durdur){ durdur(); durdur = null; }
+          uid = u ? u.uid : null;
+          f(u ? { email: u.email } : null);
+        });
+      },
+      giris(){
+        const p = new U.GoogleAuthProvider();
+        return U.signInWithPopup(auth, p).catch(e => {
+          if(e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) return U.signInWithRedirect(auth, p);
+          throw e;
+        });
+      },
+      cikis(){ return U.signOut(auth); },
+      basla(f, hata){
+        durdur = F.onSnapshot(F.query(kol(), F.orderBy('o')),
+          s => f(s.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' })))), hata);
+      },
+      ekle(g){ return F.addDoc(kol(), Object.assign(temizGorev(g), { o: F.serverTimestamp() })); },
+      topluEkle(l){
+        const parcalar = [];
+        for(let i = 0; i < l.length; i += 400) parcalar.push(l.slice(i, i+400));
+        return parcalar.reduce((p, parca) => p.then(() => {
+          const b = F.writeBatch(db);
+          parca.forEach(g => b.set(F.doc(kol()), Object.assign(temizGorev(g), { o: F.serverTimestamp() })));
+          return b.commit();
+        }), Promise.resolve());
+      },
+      guncelle(id, a){ return F.updateDoc(F.doc(kol(), id), a); },
+      sil(ids){ const b = F.writeBatch(db); ids.forEach(id => b.delete(F.doc(kol(), id))); return b.commit(); }
+    };
+  });
+}
+
+/* ---------- Ekran ---------- */
+function uyari(metin, hata, dugme){
+  const u = document.getElementById('uyari');
+  if(!metin){ u.style.display = 'none'; return; }
+  u.className = 'uyari' + (hata ? ' hata' : '');
+  u.textContent = metin;
+  if(dugme){ const b = document.createElement('button'); b.textContent = dugme.yazi; b.onclick = dugme.is; u.appendChild(b); }
+  u.style.display = 'block';
+}
+function hataGoster(e){
+  console.error(e);
+  const kod = e && e.code || '';
+  if(kod === 'permission-denied') uyari('Bu hesabın erişim izni yok. Firebase kurallarındaki e-posta adresini kontrol edin.', true);
+  else uyari('Bir sorun oldu: ' + (e && e.message || e), true);
+}
+function islem(p){ return Promise.resolve(p).catch(hataGoster); }
+
+function ekle(){
+  const inp = document.getElementById('yeni');
+  const t = inp.value.trim();
+  if(!t) return;
+  inp.value = '';
+  inp.focus();
+  islem(katman.ekle({ metin: t, k: 0, bitti: false, tarih: new Date().toLocaleDateString('tr-TR'), takvim: null }));
+}
+document.getElementById('yeni').addEventListener('keydown', e => { if(e.key === 'Enter') ekle(); });
+
+function tasi(id, k){ if(id) islem(katman.guncelle(id, { k })); }
+function bitir(g){ islem(katman.guncelle(g.id, { bitti: !g.bitti })); }
+function sil(id){ islem(katman.sil([id])); }
+function bitenleriSil(k, hepsi){
+  const ids = gorevler.filter(x => x.k === k && (hepsi || x.bitti)).map(x => x.id);
+  if(!ids.length) return;
+  if(hepsi && !confirm('Bu kutudaki ' + ids.length + ' görev silinsin mi?')) return;
+  islem(katman.sil(ids));
+}
+
+function ciz(){
+  for(let k = 0; k <= 4; k++){
+    const liste = document.getElementById('liste-'+k);
+    const ogeler = gorevler.filter(g => g.k === k);
+    document.getElementById('say-'+k).textContent = ogeler.filter(g => !g.bitti).length;
+    liste.innerHTML = '';
+    if(!ogeler.length){ liste.innerHTML = '<div class="bos">' + (k === 0 ? 'Havuz boş' : 'Buraya sürükle') + '</div>'; continue; }
+    ogeler.forEach(g => {
+      const d = document.createElement('div');
+      d.className = 'gorev' + (g.bitti ? ' bitti' : '');
+      d.draggable = true;
+      d.ondragstart = e => e.dataTransfer.setData('text/plain', g.id);
+      const ust = document.createElement('div'); ust.className = 'ust';
+      if(k !== 0){
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = g.bitti; cb.title = 'Bitti';
+        cb.onchange = () => bitir(g); ust.appendChild(cb);
+      }
+      const m = document.createElement('span'); m.className = 'metin'; m.textContent = g.metin;
+      m.title = 'Düzenlemek için çift tıkla';
+      m.ondblclick = () => { const y = prompt('Görevi düzenle:', g.metin); if(y && y.trim()) islem(katman.guncelle(g.id, { metin: y.trim().slice(0,500) })); };
+      ust.appendChild(m);
+      const tr = document.createElement('span'); tr.className = 'tarih'; tr.textContent = g.tarih; ust.appendChild(tr);
+      d.appendChild(ust);
+      if(g.takvim){
+        const te = document.createElement('div'); te.className = 'takvim-etiket';
+        te.textContent = '📅 Takvimde: ' + g.takvim; d.appendChild(te);
+      }
+      const b = document.createElement('div'); b.className = 'btnlar';
+      const tk = document.createElement('button'); tk.className = 'tk'; tk.textContent = '📅 Takvime ekle';
+      tk.onclick = () => takvimFormu(d, g); b.appendChild(tk);
+      for(let h = 0; h <= 4; h++){
+        if(h === k) continue;
+        const bt = document.createElement('button');
+        bt.className = 'b'+h; bt.textContent = h === 0 ? '↩ Havuz' : ETIKET[h];
+        bt.onclick = () => tasi(g.id, h); b.appendChild(bt);
+      }
+      const s = document.createElement('button'); s.className = 'sil'; s.textContent = '✕'; s.title = 'Sil';
+      s.onclick = () => sil(g.id); b.appendChild(s);
+      d.appendChild(b);
+      liste.appendChild(d);
+    });
+  }
+}
+
+/* ---------- Google Takvim ---------- */
+function iki(n){ return String(n).padStart(2,'0'); }
+function gcTarih(dt){ return dt.getFullYear()+iki(dt.getMonth()+1)+iki(dt.getDate())+'T'+iki(dt.getHours())+iki(dt.getMinutes())+'00'; }
+
+function takvimFormu(kart, g){
+  const eski = kart.querySelector('.takvim-form');
+  if(eski){ eski.remove(); return; }
+  const bugun = new Date();
+  const f = document.createElement('div'); f.className = 'takvim-form';
+  f.innerHTML =
+    'Tarih <input type="date" class="t-gun" value="'+bugun.getFullYear()+'-'+iki(bugun.getMonth()+1)+'-'+iki(bugun.getDate())+'">' +
+    '<label><input type="checkbox" class="t-tum"> Tüm gün</label>' +
+    'Saat <input type="time" class="t-saat" value="09:00">' +
+    'Süre <select class="t-sure"><option value="15">15 dk</option><option value="30">30 dk</option><option value="60" selected>1 saat</option><option value="90">1,5 saat</option><option value="120">2 saat</option><option value="180">3 saat</option></select>' +
+    '<button class="ac">Google Takvim\'de aç</button>';
+  const tum = f.querySelector('.t-tum'), saat = f.querySelector('.t-saat'), sure = f.querySelector('.t-sure');
+  tum.onchange = () => { saat.disabled = sure.disabled = tum.checked; };
+  f.querySelector('.ac').onclick = () => {
+    const gun = f.querySelector('.t-gun').value;
+    if(!gun){ alert('Tarih seçin.'); return; }
+    const [y,a,d] = gun.split('-').map(Number);
+    let tarihler, gosterim;
+    if(tum.checked){
+      const s = new Date(y,a-1,d), e = new Date(y,a-1,d+1);
+      tarihler = gcTarih(s).slice(0,8) + '/' + gcTarih(e).slice(0,8);
+      gosterim = s.toLocaleDateString('tr-TR') + ' (tüm gün)';
+    } else {
+      const [h,m] = (saat.value || '09:00').split(':').map(Number);
+      const s = new Date(y,a-1,d,h,m), e = new Date(s.getTime() + (+sure.value)*60000);
+      tarihler = gcTarih(s) + '/' + gcTarih(e);
+      gosterim = s.toLocaleDateString('tr-TR') + ' ' + iki(h) + ':' + iki(m);
+    }
+    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(g.metin) +
+      '&dates=' + tarihler +
+      '&ctz=Europe/Istanbul' +
+      '&details=' + encodeURIComponent('Eisenhower: ' + (ETIKET[g.k] || 'Havuz'));
+    window.open(url, '_blank');
+    islem(katman.guncelle(g.id, { takvim: gosterim }));
+  };
+  kart.appendChild(f);
+}
+
+/* ---------- Sürükle-bırak ---------- */
+document.querySelectorAll('.liste').forEach(l => {
+  l.ondragover = e => { e.preventDefault(); l.classList.add('uzerinde'); };
+  l.ondragleave = () => l.classList.remove('uzerinde');
+  l.ondrop = e => { e.preventDefault(); l.classList.remove('uzerinde'); tasi(e.dataTransfer.getData('text/plain'), +l.dataset.k); };
+});
+
+/* ---------- Yedek ---------- */
+function yedekAl(){
+  const veri = gorevler.map(g => Object.assign({}, temizGorev(g)));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(veri, null, 2)], { type: 'application/json' }));
+  a.download = 'gorevler_yedek_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+function yedekYukle(inp){
+  const f = inp.files[0]; if(!f) return;
+  f.text().then(t => {
+    let v;
+    try{ v = JSON.parse(t); if(!Array.isArray(v)) throw 0; }catch(_){ alert('Dosya okunamadı.'); inp.value = ''; return; }
+    if(confirm(v.length + ' görev mevcut listeye eklenecek. Devam?')) islem(katman.topluEkle(v));
+    inp.value = '';
+  });
+}
+
+/* ---------- Eski (bu bilgisayardaki) görevleri buluta taşı ---------- */
+function tasimaTeklifi(){
+  if(DENEME || localStorage.getItem(TASINDI_ANAHTAR)) return;
+  const eski = yerelListe();
+  if(!eski.length) return;
+  uyari('Bu bilgisayarda önceki sürümden ' + eski.length + ' görev var.', false, { yazi: 'Buluta taşı', is: () => {
+    katman.topluEkle(eski).then(() => { localStorage.setItem(TASINDI_ANAHTAR, '1'); uyari(eski.length + ' görev buluta taşındı.'); setTimeout(() => uyari(''), 4000); }, hataGoster);
+  }});
+}
+
+/* ---------- Giriş ---------- */
+function girisYap(){
+  document.getElementById('giris-hata').textContent = '';
+  katman.giris().catch(e => { document.getElementById('giris-hata').textContent = 'Giriş yapılamadı: ' + (e && e.code || e); });
+}
+
+(DENEME ? yerelKatman() : firebaseKatmani()).then(k => {
+  katman = k;
+  document.getElementById('yukleniyor').style.display = 'none';
+  if(DENEME) uyari('Deneme modu: görevler sadece bu tarayıcıda saklanır. Firebase ayarları girilince bulut sürümü açılır.');
+  katman.oturum(kullanici => {
+    gorevler = []; ciz();
+    if(!kullanici){
+      document.getElementById('giris').style.display = 'flex';
+      document.getElementById('cikis').style.display = 'none';
+      document.getElementById('kim').textContent = '';
+      return;
+    }
+    document.getElementById('giris').style.display = 'none';
+    if(!DENEME){
+      document.getElementById('cikis').style.display = '';
+      document.getElementById('kim').textContent = kullanici.email || '';
+      uyari('');
+    }
+    katman.basla(l => { gorevler = l; ciz(); }, hataGoster);
+    tasimaTeklifi();
+  });
+}).catch(e => {
+  document.getElementById('yukleniyor').textContent = 'Sayfa yüklenemedi (internet bağlantısını kontrol edin).';
+  console.error(e);
+});
+
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
