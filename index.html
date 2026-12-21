@@ -58,6 +58,21 @@
   .takvim-form input,.takvim-form select{font-size:13px;padding:3px;border:1px solid #ccc;border-radius:4px}
   .takvim-form .ac{background:#0b8043;color:#fff;border:0;border-radius:4px;padding:5px 10px;cursor:pointer}
   .takvim-etiket{font-size:11px;color:#0b8043}
+  .ekle{flex-wrap:wrap}
+  .ekle .son-sec{display:flex;align-items:center;gap:6px;font-size:12px;color:#666;width:100%}
+  .ekle .son-sec input{font-size:13px;padding:4px;border:1px solid #ccc;border-radius:4px}
+  .son-etiket{font-size:11px;font-weight:600;align-self:flex-start;border-radius:4px;padding:1px 6px}
+  .son-etiket.gecti{background:#fde2e1;color:#b42318}
+  .son-etiket.bugun{background:#ffe4c2;color:#b54708}
+  .son-etiket.yakin{background:#fff6c2;color:#8a6d00}
+  .son-etiket.uzak{background:#eef0f3;color:#555}
+  .gorev.bitti .son-etiket{background:#eef0f3;color:#999}
+  .gorev.gecikmis{border-left:4px solid #f04438}
+  .btnlar .st{border-color:#8a6d00;color:#8a6d00}
+  .son-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;background:#fffbe6;border:1px solid #f0dc8c;border-radius:6px;padding:6px}
+  .son-form input{font-size:13px;padding:3px;border:1px solid #ccc;border-radius:4px}
+  .son-form button{font-size:12px;padding:4px 10px;border-radius:4px;cursor:pointer;border:1px solid #ccc;background:#fff}
+  .son-form .kaydet{background:#8a6d00;color:#fff;border:0}
   .bos{font-size:12px;color:#999;font-style:italic;padding:6px}
   .sayac{font-size:12px;background:#0001;border-radius:10px;padding:1px 8px;margin-left:6px;font-weight:normal}
   .temizle{margin-top:8px;align-self:flex-end;font-size:11px;background:none;border:0;color:#666;cursor:pointer;text-decoration:underline}
@@ -97,6 +112,7 @@
     <div class="ekle">
       <input id="yeni" placeholder="Yeni görev..." autocomplete="off">
       <button onclick="ekle()">Ekle</button>
+      <label class="son-sec">Son tarih (isteğe bağlı): <input type="date" id="yeni-son"></label>
     </div>
     <div class="liste" id="liste-0" data-k="0"></div>
   </section>
@@ -157,7 +173,8 @@ function yeniId(){ return Date.now().toString(36) + Math.random().toString(36).s
 function temizGorev(g){
   return { metin: String(g.metin || '').slice(0,500), k: [0,1,2,3,4].includes(g.k) ? g.k : 0,
            bitti: !!g.bitti, tarih: String(g.tarih || new Date().toLocaleDateString('tr-TR')),
-           takvim: g.takvim ? String(g.takvim) : null };
+           takvim: g.takvim ? String(g.takvim) : null,
+           son: /^\d{4}-\d{2}-\d{2}$/.test(g.son || '') ? g.son : null };
 }
 function yerelListe(){ try{ const v = JSON.parse(localStorage.getItem(YEREL_ANAHTAR) || '[]'); return Array.isArray(v) ? v : []; }catch(_){ return []; } }
 
@@ -245,9 +262,11 @@ function ekle(){
   const inp = document.getElementById('yeni');
   const t = inp.value.trim();
   if(!t) return;
-  inp.value = '';
+  const sonInp = document.getElementById('yeni-son');
+  const son = sonInp.value || null;
+  inp.value = ''; sonInp.value = '';
   inp.focus();
-  islem(katman.ekle({ metin: t, k: 0, bitti: false, tarih: new Date().toLocaleDateString('tr-TR'), takvim: null }));
+  islem(katman.ekle({ metin: t, k: 0, bitti: false, tarih: new Date().toLocaleDateString('tr-TR'), takvim: null, son }));
 }
 document.getElementById('yeni').addEventListener('keydown', e => { if(e.key === 'Enter') ekle(); });
 
@@ -264,13 +283,15 @@ function bitenleriSil(k, hepsi){
 function ciz(){
   for(let k = 0; k <= 4; k++){
     const liste = document.getElementById('liste-'+k);
-    const ogeler = gorevler.filter(g => g.k === k);
+    const ogeler = gorevler.filter(g => g.k === k)
+      .sort((a, b) => (a.bitti - b.bitti) || (a.son || '9999').localeCompare(b.son || '9999'));
     document.getElementById('say-'+k).textContent = ogeler.filter(g => !g.bitti).length;
     liste.innerHTML = '';
     if(!ogeler.length){ liste.innerHTML = '<div class="bos">' + (k === 0 ? 'Havuz boş' : 'Buraya sürükle') + '</div>'; continue; }
     ogeler.forEach(g => {
       const d = document.createElement('div');
-      d.className = 'gorev' + (g.bitti ? ' bitti' : '');
+      const sd = sonDurum(g.son);
+      d.className = 'gorev' + (g.bitti ? ' bitti' : '') + (sd && sd.c === 'gecti' && !g.bitti ? ' gecikmis' : '');
       d.draggable = true;
       d.ondragstart = e => e.dataTransfer.setData('text/plain', g.id);
       const ust = document.createElement('div'); ust.className = 'ust';
@@ -284,6 +305,10 @@ function ciz(){
       ust.appendChild(m);
       const tr = document.createElement('span'); tr.className = 'tarih'; tr.textContent = g.tarih; ust.appendChild(tr);
       d.appendChild(ust);
+      if(sd){
+        const se = document.createElement('span'); se.className = 'son-etiket ' + sd.c;
+        se.textContent = sd.t; d.appendChild(se);
+      }
       if(g.takvim){
         const te = document.createElement('div'); te.className = 'takvim-etiket';
         te.textContent = '📅 Takvimde: ' + g.takvim; d.appendChild(te);
@@ -291,6 +316,8 @@ function ciz(){
       const b = document.createElement('div'); b.className = 'btnlar';
       const tk = document.createElement('button'); tk.className = 'tk'; tk.textContent = '📅 Takvime ekle';
       tk.onclick = () => takvimFormu(d, g); b.appendChild(tk);
+      const st = document.createElement('button'); st.className = 'st'; st.textContent = '⏰ Son tarih';
+      st.onclick = () => sonFormu(d, g); b.appendChild(st);
       for(let h = 0; h <= 4; h++){
         if(h === k) continue;
         const bt = document.createElement('button');
@@ -305,8 +332,32 @@ function ciz(){
   }
 }
 
-/* ---------- Google Takvim ---------- */
+/* ---------- Son tarih ---------- */
 function iki(n){ return String(n).padStart(2,'0'); }
+function sonDurum(son){
+  if(!son) return null;
+  const [y,a,d] = son.split('-').map(Number);
+  const bugun = new Date(); bugun.setHours(0,0,0,0);
+  const fark = Math.round((new Date(y,a-1,d) - bugun) / 86400000);
+  const yazi = iki(d) + '.' + iki(a) + '.' + y;
+  if(fark < 0) return { c:'gecti', t:'⏰ ' + yazi + ' · ' + (-fark) + ' gün gecikti' };
+  if(fark === 0) return { c:'bugun', t:'⏰ Bugün son gün' };
+  if(fark === 1) return { c:'yakin', t:'⏰ Yarın son gün' };
+  if(fark <= 3) return { c:'yakin', t:'⏰ ' + yazi + ' · ' + fark + ' gün kaldı' };
+  return { c:'uzak', t:'⏰ Son: ' + yazi };
+}
+function sonFormu(kart, g){
+  const eski = kart.querySelector('.son-form');
+  if(eski){ eski.remove(); return; }
+  const f = document.createElement('div'); f.className = 'son-form';
+  f.innerHTML = 'Son tarih <input type="date"><button class="kaydet">Kaydet</button>' + (g.son ? '<button class="kaldir">Kaldır</button>' : '');
+  const inp = f.querySelector('input'); inp.value = g.son || '';
+  f.querySelector('.kaydet').onclick = () => { islem(katman.guncelle(g.id, { son: inp.value || null })); };
+  if(g.son) f.querySelector('.kaldir').onclick = () => { islem(katman.guncelle(g.id, { son: null })); };
+  kart.appendChild(f);
+}
+
+/* ---------- Google Takvim ---------- */
 function gcTarih(dt){ return dt.getFullYear()+iki(dt.getMonth()+1)+iki(dt.getDate())+'T'+iki(dt.getHours())+iki(dt.getMinutes())+'00'; }
 
 function takvimFormu(kart, g){
@@ -315,7 +366,7 @@ function takvimFormu(kart, g){
   const bugun = new Date();
   const f = document.createElement('div'); f.className = 'takvim-form';
   f.innerHTML =
-    'Tarih <input type="date" class="t-gun" value="'+bugun.getFullYear()+'-'+iki(bugun.getMonth()+1)+'-'+iki(bugun.getDate())+'">' +
+    'Tarih <input type="date" class="t-gun" value="'+(g.son || (bugun.getFullYear()+'-'+iki(bugun.getMonth()+1)+'-'+iki(bugun.getDate())))+'">' +
     '<label><input type="checkbox" class="t-tum"> Tüm gün</label>' +
     'Saat <input type="time" class="t-saat" value="09:00">' +
     'Süre <select class="t-sure"><option value="15">15 dk</option><option value="30">30 dk</option><option value="60" selected>1 saat</option><option value="90">1,5 saat</option><option value="120">2 saat</option><option value="180">3 saat</option></select>' +
