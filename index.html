@@ -80,6 +80,23 @@
   #giris h2{margin:0;font-size:22px}
   #giris p{margin:0;opacity:.8;font-size:14px;max-width:320px}
   #giris button{background:#fff;color:#2d3a4b;border:0;border-radius:8px;padding:12px 22px;font-size:16px;cursor:pointer;font-weight:600}
+  #ozet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-start;justify-content:center;padding:30px 12px;z-index:9;overflow:auto}
+  #ozet .panel{background:#fff;border-radius:12px;max-width:620px;width:100%;padding:18px;box-shadow:0 8px 30px #0004}
+  #ozet .bas{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  #ozet h2{margin:0;font-size:18px}
+  #ozet .kapat{margin-left:auto;border:0;background:#eee;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px}
+  .donemler{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+  .donemler button{border:1px solid #ccc;background:#fafafa;border-radius:16px;padding:5px 12px;cursor:pointer;font-size:13px}
+  .donemler button.secili{background:#2d3a4b;color:#fff;border-color:#2d3a4b}
+  .aralik{font-size:12px;color:#777;margin-bottom:12px}
+  .kartlar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+  @media(max-width:520px){.kartlar{grid-template-columns:repeat(3,1fr)}}
+  .kartlar div{border-radius:8px;padding:8px;text-align:center;font-size:11px}
+  .kartlar b{display:block;font-size:22px}
+  .yorum{font-size:13px;background:#f4f5f7;border-radius:8px;padding:10px;margin-bottom:12px;line-height:1.5}
+  .gun-baslik{font-size:13px;font-weight:600;margin:12px 0 4px;color:#2d3a4b}
+  .biten{font-size:13px;padding:4px 0 4px 8px;border-left:3px solid #ccc;margin:3px 0}
+  .biten small{color:#888}
   #yukleniyor{position:fixed;inset:0;background:#f4f5f7;display:flex;align-items:center;justify-content:center;color:#777;z-index:11}
 </style>
 </head>
@@ -97,6 +114,7 @@
   <h1>📥 Görev Havuzu</h1>
   <div class="sag">
     <span class="kim" id="kim"></span>
+    <button onclick="ozetAc()">📊 Ne bitirdim</button>
     <button onclick="yedekAl()" title="Görevleri dosyaya kaydet">💾 Yedek al</button>
     <button onclick="document.getElementById('dosya').click()" title="Yedek dosyasındaki görevleri ekle">📂 Yedek yükle</button>
     <button id="cikis" onclick="katman.cikis()" style="display:none">Çıkış</button>
@@ -104,6 +122,20 @@
   </div>
 </header>
 <div class="uyari" id="uyari"></div>
+
+<div id="ozet" onclick="if(event.target===this)this.style.display='none'">
+  <div class="panel">
+    <div class="bas"><h2>📊 Ne bitirdim?</h2><button class="kapat" onclick="document.getElementById('ozet').style.display='none'">✕ Kapat</button></div>
+    <div class="donemler">
+      <button data-d="bu" onclick="ozetCiz('bu')">Bu hafta</button>
+      <button data-d="gecen" onclick="ozetCiz('gecen')">Geçen hafta</button>
+      <button data-d="ay" onclick="ozetCiz('ay')">Bu ay</button>
+      <button data-d="gecenay" onclick="ozetCiz('gecenay')">Geçen ay</button>
+    </div>
+    <div class="aralik" id="ozet-aralik"></div>
+    <div id="ozet-icerik"></div>
+  </div>
+</div>
 
 <div class="ana">
   <section class="havuz">
@@ -174,7 +206,9 @@ function temizGorev(g){
   return { metin: String(g.metin || '').slice(0,500), k: [0,1,2,3,4].includes(g.k) ? g.k : 0,
            bitti: !!g.bitti, tarih: String(g.tarih || new Date().toLocaleDateString('tr-TR')),
            takvim: g.takvim ? String(g.takvim) : null,
-           son: /^\d{4}-\d{2}-\d{2}$/.test(g.son || '') ? g.son : null };
+           son: /^\d{4}-\d{2}-\d{2}$/.test(g.son || '') ? g.son : null,
+           bitis: /^\d{4}-\d{2}-\d{2}$/.test(g.bitis || '') ? g.bitis : null,
+           arsiv: !!g.arsiv };
 }
 function yerelListe(){ try{ const v = JSON.parse(localStorage.getItem(YEREL_ANAHTAR) || '[]'); return Array.isArray(v) ? v : []; }catch(_){ return []; } }
 
@@ -190,6 +224,7 @@ function yerelKatman(){
     ekle(g){ liste.push(Object.assign({ id: yeniId() }, temizGorev(g))); yaz(); return Promise.resolve(); },
     topluEkle(l){ l.forEach(g => liste.push(Object.assign({ id: yeniId() }, temizGorev(g)))); yaz(); return Promise.resolve(); },
     guncelle(id, a){ const g = liste.find(x => x.id === id); if(g) Object.assign(g, a); yaz(); return Promise.resolve(); },
+    topluGuncelle(ids, a){ liste.forEach(g => { if(ids.includes(g.id)) Object.assign(g, a); }); yaz(); return Promise.resolve(); },
     sil(ids){ liste = liste.filter(x => !ids.includes(x.id)); yaz(); return Promise.resolve(); }
   });
 }
@@ -236,6 +271,7 @@ function firebaseKatmani(){
         }), Promise.resolve());
       },
       guncelle(id, a){ return F.updateDoc(F.doc(kol(), id), a); },
+      topluGuncelle(ids, a){ const b = F.writeBatch(db); ids.forEach(id => b.update(F.doc(kol(), id), a)); return b.commit(); },
       sil(ids){ const b = F.writeBatch(db); ids.forEach(id => b.delete(F.doc(kol(), id))); return b.commit(); }
     };
   });
@@ -271,19 +307,24 @@ function ekle(){
 document.getElementById('yeni').addEventListener('keydown', e => { if(e.key === 'Enter') ekle(); });
 
 function tasi(id, k){ if(id) islem(katman.guncelle(id, { k })); }
-function bitir(g){ islem(katman.guncelle(g.id, { bitti: !g.bitti })); }
+function bitir(g){ islem(katman.guncelle(g.id, { bitti: !g.bitti, bitis: g.bitti ? null : tarihStr(new Date()) })); }
 function sil(id){ islem(katman.sil([id])); }
 function bitenleriSil(k, hepsi){
-  const ids = gorevler.filter(x => x.k === k && (hepsi || x.bitti)).map(x => x.id);
+  const ids = gorevler.filter(x => x.k === k && !x.arsiv && (hepsi || x.bitti)).map(x => x.id);
   if(!ids.length) return;
-  if(hepsi && !confirm('Bu kutudaki ' + ids.length + ' görev silinsin mi?')) return;
-  islem(katman.sil(ids));
+  if(hepsi){
+    if(!confirm('Bu kutudaki ' + ids.length + ' görev silinsin mi?')) return;
+    islem(katman.sil(ids));
+  } else {
+    // Bitenler silinmez, arşive kalkar: kutuda görünmez ama "Ne bitirdim" özetinde kalır
+    islem(katman.topluGuncelle(ids, { arsiv: true }));
+  }
 }
 
 function ciz(){
   for(let k = 0; k <= 4; k++){
     const liste = document.getElementById('liste-'+k);
-    const ogeler = gorevler.filter(g => g.k === k)
+    const ogeler = gorevler.filter(g => g.k === k && !g.arsiv)
       .sort((a, b) => (a.bitti - b.bitti) || (a.son || '9999').localeCompare(b.son || '9999'));
     document.getElementById('say-'+k).textContent = ogeler.filter(g => !g.bitti).length;
     liste.innerHTML = '';
@@ -334,6 +375,7 @@ function ciz(){
 
 /* ---------- Son tarih ---------- */
 function iki(n){ return String(n).padStart(2,'0'); }
+function tarihStr(d){ return d.getFullYear() + '-' + iki(d.getMonth()+1) + '-' + iki(d.getDate()); }
 function sonDurum(son){
   if(!son) return null;
   const [y,a,d] = son.split('-').map(Number);
@@ -355,6 +397,76 @@ function sonFormu(kart, g){
   f.querySelector('.kaydet').onclick = () => { islem(katman.guncelle(g.id, { son: inp.value || null })); };
   if(g.son) f.querySelector('.kaldir').onclick = () => { islem(katman.guncelle(g.id, { son: null })); };
   kart.appendChild(f);
+}
+
+/* ---------- Ne bitirdim özeti ---------- */
+const GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const KUTU_RENK = {0:['#eef0f3','#555'],1:['#fde2e1','#b42318'],2:['#dcefff','#175cd3'],3:['#fff1d6','#b54708'],4:['#e9e9ec','#555']};
+let ozetDonem = 'bu';
+function esc(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function okunur(s){ const [y,a,d] = s.split('-').map(Number); return iki(d) + '.' + iki(a) + '.' + y; }
+
+function ozetAc(){ document.getElementById('ozet').style.display = 'flex'; ozetCiz(ozetDonem); }
+
+function ozetCiz(donem){
+  ozetDonem = donem;
+  document.querySelectorAll('.donemler button').forEach(b => b.classList.toggle('secili', b.dataset.d === donem));
+  const bugun = new Date(); bugun.setHours(0,0,0,0);
+  const haftaGunu = (bugun.getDay() + 6) % 7; // Pazartesi = 0
+  let bas, bit;
+  if(donem === 'bu' || donem === 'gecen'){
+    bas = new Date(bugun); bas.setDate(bugun.getDate() - haftaGunu - (donem === 'gecen' ? 7 : 0));
+    bit = new Date(bas); bit.setDate(bas.getDate() + 6);
+  } else {
+    const ek = donem === 'gecenay' ? -1 : 0;
+    bas = new Date(bugun.getFullYear(), bugun.getMonth() + ek, 1);
+    bit = new Date(bugun.getFullYear(), bugun.getMonth() + ek + 1, 0);
+  }
+  const b1 = tarihStr(bas), b2 = tarihStr(bit);
+  document.getElementById('ozet-aralik').textContent = okunur(b1) + ' – ' + okunur(b2);
+
+  const biten = gorevler.filter(g => g.bitti && g.bitis && g.bitis >= b1 && g.bitis <= b2)
+    .sort((a, b) => b.bitis.localeCompare(a.bitis) || a.k - b.k);
+  const say = {1:0,2:0,3:0,4:0,0:0};
+  biten.forEach(g => say[g.k]++);
+  const top = biten.length;
+  const onemli = say[1] + say[2];
+  const zamaninda = biten.filter(g => g.son && g.bitis <= g.son).length;
+  const gec = biten.filter(g => g.son && g.bitis > g.son).length;
+  const bugunS = tarihStr(bugun);
+  const acikGeciken = gorevler.filter(g => !g.bitti && !g.arsiv && g.son && g.son < bugunS).length;
+  const havuzda = gorevler.filter(g => g.k === 0 && !g.bitti && !g.arsiv).length;
+
+  let h = '<div class="kartlar">';
+  h += '<div style="background:#2d3a4b;color:#fff"><b>' + top + '</b>Toplam</div>';
+  [[1,'Hemen'],[2,'Planla'],[3,'Devret'],[4,'Ele']].forEach(([k, ad]) => {
+    h += '<div style="background:' + KUTU_RENK[k][0] + ';color:' + KUTU_RENK[k][1] + '"><b>' + say[k] + '</b>' + k + '. ' + ad + '</div>';
+  });
+  h += '</div>';
+
+  const yorum = [];
+  if(!top) yorum.push('Bu dönemde bitirilmiş görev yok.');
+  else {
+    yorum.push('<b>' + top + '</b> görev bitirdiniz. Bunların <b>' + onemli + '</b> tanesi önemli işler (1 ve 2), yani %' + Math.round(onemli / top * 100) + '.');
+    if(say[2]) yorum.push('2. kutudan (planla) <b>' + say[2] + '</b> görev bitti. Bu kutu, işlerin acile dönüşmeden yapıldığını gösterir.');
+    else if(say[1]) yorum.push('2. kutudan (planla) hiç görev bitmemiş. Önemli işlere takvimde zaman ayırmak 1. kutunun yükünü azaltır.');
+    if(zamaninda || gec) yorum.push('Son tarihli görevler: <b>' + zamaninda + '</b> zamanında, <b>' + gec + '</b> geç bitti.');
+  }
+  if(acikGeciken) yorum.push('⚠️ Şu an son tarihi geçmiş <b>' + acikGeciken + '</b> açık görev var.');
+  if(havuzda) yorum.push('Havuzda kutuya yerleştirilmeyi bekleyen <b>' + havuzda + '</b> görev var.');
+  h += '<div class="yorum">' + yorum.join('<br>') + '</div>';
+
+  let sonGun = '';
+  biten.forEach(g => {
+    if(g.bitis !== sonGun){
+      sonGun = g.bitis;
+      const [y,a,d] = g.bitis.split('-').map(Number);
+      h += '<div class="gun-baslik">' + GUNLER[new Date(y,a-1,d).getDay()] + ', ' + okunur(g.bitis) + '</div>';
+    }
+    const ek = g.son ? (g.bitis > g.son ? ' · <small style="color:#b42318">son tarih ' + okunur(g.son) + ', geç</small>' : ' · <small>zamanında</small>') : '';
+    h += '<div class="biten" style="border-color:' + KUTU_RENK[g.k][1] + '">' + esc(g.metin) + ' <small>(' + (g.k ? g.k + '. kutu' : 'havuz') + ')</small>' + ek + '</div>';
+  });
+  document.getElementById('ozet-icerik').innerHTML = h;
 }
 
 /* ---------- Google Takvim ---------- */
