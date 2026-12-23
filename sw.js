@@ -1,7 +1,7 @@
 /* Görev Havuzu — çevrimdışı destek
    Önce internetten en güncel sayfa; internet yoksa son kaydedilen kopya.
    Firebase / Google istekleri önbelleğe alınmaz. */
-const SURUM = 'gorev-havuzu-v3';
+const SURUM = 'gorev-havuzu-v4';
 const DOSYALAR = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -97,6 +97,9 @@
   .gun-baslik{font-size:13px;font-weight:600;margin:12px 0 4px;color:#2d3a4b}
   .biten{font-size:13px;padding:4px 0 4px 8px;border-left:3px solid #ccc;margin:3px 0}
   .biten small{color:#888}
+  #bildirim{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2d3a4b;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;display:none;align-items:center;gap:12px;box-shadow:0 4px 14px #0004;z-index:12;max-width:92vw}
+  #bildirim button{background:#fff;color:#2d3a4b;border:0;border-radius:5px;padding:5px 10px;cursor:pointer;font-weight:600}
+  .biten .geri{border:1px solid #ccc;background:#fff;border-radius:4px;font-size:11px;padding:1px 6px;cursor:pointer;margin-left:6px}
   #yukleniyor{position:fixed;inset:0;background:#f4f5f7;display:flex;align-items:center;justify-content:center;color:#777;z-index:11}
 </style>
 </head>
@@ -122,6 +125,7 @@
   </div>
 </header>
 <div class="uyari" id="uyari"></div>
+<div id="bildirim"><span id="bildirim-yazi"></span><button id="bildirim-geri">Geri al</button></div>
 
 <div id="ozet" onclick="if(event.target===this)this.style.display='none'">
   <div class="panel">
@@ -154,25 +158,22 @@
       <h3>1. Acil ve Önemli <span class="sayac" id="say-1">0</span></h3>
       <div class="ne">Hemen Yap – günün ilk saatlerinde</div>
       <div class="liste" id="liste-1" data-k="1"></div>
-      <button class="temizle" onclick="bitenleriSil(1)">Bitenleri temizle</button>
     </div>
     <div class="kutu k2">
       <h3>2. Acil Değil ama Önemli <span class="sayac" id="say-2">0</span></h3>
       <div class="ne">Planla – takvimde zaman ayır</div>
       <div class="liste" id="liste-2" data-k="2"></div>
-      <button class="temizle" onclick="bitenleriSil(2)">Bitenleri temizle</button>
     </div>
     <div class="kutu k3">
       <h3>3. Acil ama Önemli Değil <span class="sayac" id="say-3">0</span></h3>
       <div class="ne">Devret – başkasına yönlendir / düşük enerjili saate bırak</div>
       <div class="liste" id="liste-3" data-k="3"></div>
-      <button class="temizle" onclick="bitenleriSil(3)">Bitenleri temizle</button>
     </div>
     <div class="kutu k4">
       <h3>4. Ne Acil Ne Önemli <span class="sayac" id="say-4">0</span></h3>
       <div class="ne">Ele – listeden çıkar</div>
       <div class="liste" id="liste-4" data-k="4"></div>
-      <button class="temizle" onclick="bitenleriSil(4, true)">Hepsini sil</button>
+      <button class="temizle" onclick="hepsiniSil(4)">Hepsini sil</button>
     </div>
   </section>
 </div>
@@ -307,24 +308,30 @@ function ekle(){
 document.getElementById('yeni').addEventListener('keydown', e => { if(e.key === 'Enter') ekle(); });
 
 function tasi(id, k){ if(id) islem(katman.guncelle(id, { k })); }
-function bitir(g){ islem(katman.guncelle(g.id, { bitti: !g.bitti, bitis: g.bitti ? null : tarihStr(new Date()) })); }
+// Tiklenen görev kutudan kalkar, "Ne bitirdim" özetinde görünür
+let bildirimZaman = null;
+function bitir(g){
+  islem(katman.guncelle(g.id, { bitti: true, bitis: tarihStr(new Date()) }));
+  const b = document.getElementById('bildirim');
+  document.getElementById('bildirim-yazi').textContent = '✓ Bitti: ' + (g.metin.length > 40 ? g.metin.slice(0,40) + '…' : g.metin);
+  document.getElementById('bildirim-geri').onclick = () => { geriAc(g.id); b.style.display = 'none'; };
+  b.style.display = 'flex';
+  clearTimeout(bildirimZaman);
+  bildirimZaman = setTimeout(() => { b.style.display = 'none'; }, 5000);
+}
+function geriAc(id){ islem(katman.guncelle(id, { bitti: false, bitis: null, arsiv: false })); }
 function sil(id){ islem(katman.sil([id])); }
-function bitenleriSil(k, hepsi){
-  const ids = gorevler.filter(x => x.k === k && !x.arsiv && (hepsi || x.bitti)).map(x => x.id);
+function hepsiniSil(k){
+  const ids = gorevler.filter(x => x.k === k && !x.arsiv && !x.bitti).map(x => x.id);
   if(!ids.length) return;
-  if(hepsi){
-    if(!confirm('Bu kutudaki ' + ids.length + ' görev silinsin mi?')) return;
-    islem(katman.sil(ids));
-  } else {
-    // Bitenler silinmez, arşive kalkar: kutuda görünmez ama "Ne bitirdim" özetinde kalır
-    islem(katman.topluGuncelle(ids, { arsiv: true }));
-  }
+  if(!confirm('Bu kutudaki ' + ids.length + ' görev silinsin mi?')) return;
+  islem(katman.sil(ids));
 }
 
 function ciz(){
   for(let k = 0; k <= 4; k++){
     const liste = document.getElementById('liste-'+k);
-    const ogeler = gorevler.filter(g => g.k === k && !g.arsiv)
+    const ogeler = gorevler.filter(g => g.k === k && !g.arsiv && !g.bitti)
       .sort((a, b) => (a.bitti - b.bitti) || (a.son || '9999').localeCompare(b.son || '9999'));
     document.getElementById('say-'+k).textContent = ogeler.filter(g => !g.bitti).length;
     liste.innerHTML = '';
@@ -464,9 +471,12 @@ function ozetCiz(donem){
       h += '<div class="gun-baslik">' + GUNLER[new Date(y,a-1,d).getDay()] + ', ' + okunur(g.bitis) + '</div>';
     }
     const ek = g.son ? (g.bitis > g.son ? ' · <small style="color:#b42318">son tarih ' + okunur(g.son) + ', geç</small>' : ' · <small>zamanında</small>') : '';
-    h += '<div class="biten" style="border-color:' + KUTU_RENK[g.k][1] + '">' + esc(g.metin) + ' <small>(' + (g.k ? g.k + '. kutu' : 'havuz') + ')</small>' + ek + '</div>';
+    h += '<div class="biten" style="border-color:' + KUTU_RENK[g.k][1] + '">' + esc(g.metin) + ' <small>(' + (g.k ? g.k + '. kutu' : 'havuz') + ')</small>' + ek +
+         '<button class="geri" data-id="' + esc(g.id) + '" title="Bitmedi say, kutusuna geri koy">↩ Geri aç</button></div>';
   });
-  document.getElementById('ozet-icerik').innerHTML = h;
+  const ic = document.getElementById('ozet-icerik');
+  ic.innerHTML = h;
+  ic.querySelectorAll('.geri').forEach(b => b.onclick = () => geriAc(b.dataset.id));
 }
 
 /* ---------- Google Takvim ---------- */
@@ -570,7 +580,10 @@ function girisYap(){
       document.getElementById('kim').textContent = kullanici.email || '';
       uyari('');
     }
-    katman.basla(l => { gorevler = l; ciz(); }, hataGoster);
+    katman.basla(l => {
+      gorevler = l; ciz();
+      if(document.getElementById('ozet').style.display === 'flex') ozetCiz(ozetDonem);
+    }, hataGoster);
     tasimaTeklifi();
   });
 }).catch(e => {
