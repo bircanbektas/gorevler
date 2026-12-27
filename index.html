@@ -564,9 +564,10 @@ function girisYap(){
 
 (DENEME ? yerelKatman() : firebaseKatmani()).then(k => {
   katman = k;
-  document.getElementById('yukleniyor').style.display = 'none';
   if(DENEME) uyari('Deneme modu: görevler sadece bu tarayıcıda saklanır. Firebase ayarları girilince bulut sürümü açılır.');
   katman.oturum(kullanici => {
+    // Kept until the sign-in state is known, so the empty boxes never flash before the login screen
+    document.getElementById('yukleniyor').style.display = 'none';
     gorevler = []; ciz();
     if(!kullanici){
       document.getElementById('giris').style.display = 'flex';
