@@ -5,6 +5,8 @@ four boxes of the Eisenhower matrix when you have time.
 
 **Live:** https://bircanbektas.github.io/gorevler/
 
+![The pool and the four boxes of the Eisenhower matrix, with sample tasks](screenshots/matrix.png)
+
 ## Features
 
 - **Pool:** type a task and press Enter; an optional due date can be added
